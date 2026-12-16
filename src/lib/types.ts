@@ -22,7 +22,8 @@ export type FrameId =
   | "plain"
   | "plainblack"
   | "santa"
-  | "reindeer";
+  | "reindeer"
+  | "bare";
 
 /** Vertical photobooth strip, or a square 2×2 card. */
 export type Layout = "strip" | "grid";

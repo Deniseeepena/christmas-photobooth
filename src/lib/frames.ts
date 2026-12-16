@@ -15,6 +15,8 @@ export interface FrameTheme {
   tagline: string;
   swatches: string[];
   photoRadius?: number;
+  /** Photos only: no caption/date footer, so the strip ends right after the last photo. */
+  noFooter?: boolean;
   background(ctx: C, env: FrameEnv): void;
   mat(ctx: C, r: Rect, i: number, env: FrameEnv): void;
   afterPhoto?(ctx: C, r: Rect, i: number, env: FrameEnv): void;
@@ -1008,7 +1010,23 @@ const reindeer: FrameTheme = {
   },
 };
 
+/* ───────────────────────────── 13. Photos only ───────────────────────────── */
+const bare: FrameTheme = {
+  id: "bare",
+  name: "Photos Only",
+  tagline: "Just your four photos, no caption",
+  swatches: ["#ffffff", "#ffffff", "#dddddd"],
+  noFooter: true,
+  background(ctx, { W, H }) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+  },
+  mat() {},
+  decorate() {},
+  text() {},
+};
+
 export const FRAMES: FrameTheme[] = [
-  classic, santa, reindeer, vintage, candycane, snowy, gold, gingerbread, pink, retro90s, plain, plainblack,
+  classic, santa, reindeer, vintage, candycane, snowy, gold, gingerbread, pink, retro90s, plain, plainblack, bare,
 ];
 export const FRAME_MAP = Object.fromEntries(FRAMES.map((f) => [f.id, f])) as Record<FrameId, FrameTheme>;

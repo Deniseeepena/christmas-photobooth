@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Download, Grid2x2, Loader2, RectangleVertical, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { FILTER_MAP, applyFilter } from "@/lib/filters";
-import { FRAMES } from "@/lib/frames";
+import { FRAMES, FRAME_MAP } from "@/lib/frames";
 import { EXPORT_SCALE, GEOMETRY, renderStrip } from "@/lib/strip";
 import { canvasToBlob, makeCanvas } from "@/lib/canvas";
 import type { CanvasFonts } from "@/lib/fonts";
@@ -273,7 +273,7 @@ export default function ResultStage(p: Props) {
                     <img
                       src={framePreviews[f.id]}
                       alt=""
-                      className="block w-full object-cover"
+                      className="block w-full object-contain"
                       style={{ aspectRatio: `${geo.W} / ${geo.H}` }}
                     />
                     {on && (
@@ -303,6 +303,12 @@ export default function ResultStage(p: Props) {
         </section>
 
         {/* caption + date */}
+        {FRAME_MAP[frame].noFooter ? (
+          <section className="rounded-2xl border border-cream/10 bg-night/50 p-4 text-cream/60 backdrop-blur-sm">
+            <span className="label mb-1 block text-gold-soft">Caption</span>
+            &ldquo;Photos Only&rdquo; has no caption or date. Pick any other design to add one.
+          </section>
+        ) : (
         <section className="grid gap-4 rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm sm:grid-cols-[1fr_auto] sm:items-end">
           <label className="block">
             <span className="label mb-2 block text-gold-soft">Caption</span>
@@ -325,6 +331,7 @@ export default function ResultStage(p: Props) {
             <span className="font-pixel text-lg tracking-wider text-cream/80">Show date</span>
           </label>
         </section>
+        )}
 
         {/* retakes */}
         <section className="rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm">

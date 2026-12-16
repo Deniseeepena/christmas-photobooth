@@ -56,6 +56,19 @@ function gridGeometry(): Geometry {
 
 export const GEOMETRY: Record<Layout, Geometry> = { strip: stripGeometry(), grid: gridGeometry() };
 
+/** Same layout without the caption footer: the bottom margin matches the top, like a real booth print. */
+function withoutFooter(g: Geometry): Geometry {
+  const top = g.rects[0].y;
+  const fy = g.footer.y;
+  return { ...g, H: fy + top, footer: { x: 0, y: fy, w: g.W, h: top } };
+}
+const BARE: Record<Layout, Geometry> = { strip: withoutFooter(GEOMETRY.strip), grid: withoutFooter(GEOMETRY.grid) };
+
+/** The geometry a given frame uses in a given layout. */
+export function geometryFor(layout: Layout, frame: FrameId): Geometry {
+  return FRAME_MAP[frame].noFooter ? BARE[layout] : GEOMETRY[layout];
+}
+
 /** Kept for code that only knows the classic strip. */
 export const PHOTO_RECTS: Rect[] = GEOMETRY.strip.rects;
 export const FOOTER: Rect = GEOMETRY.strip.footer;
@@ -96,7 +109,7 @@ function drawPlaceholder(ctx: CanvasRenderingContext2D, r: Rect, i: number) {
 /** Composes the full printed strip — frame artwork, filtered photos and text — onto `canvas`. */
 export function renderStrip(canvas: HTMLCanvasElement, o: RenderOptions) {
   const theme = FRAME_MAP[o.frame];
-  const geo = GEOMETRY[o.layout ?? "strip"];
+  const geo = geometryFor(o.layout ?? "strip", o.frame);
   canvas.width = Math.round(geo.W * o.scale);
   canvas.height = Math.round(geo.H * o.scale);
   const ctx = canvas.getContext("2d");
