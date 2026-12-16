@@ -37,7 +37,7 @@ type Busy = null | "png" | "jpeg" | "share";
 function fileName(layout: Layout, ext: string) {
   const d = new Date();
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return `tinsel-booth-${layout === "grid" ? "square" : "strip"}-${stamp}.${ext}`;
+  return `denises-christmas-photobooth-${layout === "grid" ? "square" : "strip"}-${stamp}.${ext}`;
 }
 
 const LAYOUTS: { id: Layout; name: string; hint: string; Icon: typeof Grid2x2 }[] = [
