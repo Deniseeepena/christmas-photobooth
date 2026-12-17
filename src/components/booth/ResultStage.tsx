@@ -32,7 +32,7 @@ interface Props {
   onAnother: () => void;
 }
 
-type Busy = null | "png" | "jpeg" | "share";
+type Busy = null | "save" | "share";
 
 function fileName(layout: Layout, ext: string) {
   const d = new Date();
@@ -54,6 +54,8 @@ export default function ResultStage(p: Props) {
   const [busy, setBusy] = useState<Busy>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
+  /** Phones/tablets save to the photo library through the share sheet; computers download a file. */
+  const [saveViaShare, setSaveViaShare] = useState(false);
 
   const text: StripText = useMemo(
     () => ({ caption: deferredCaption, date: showDate ? date : null }),
@@ -85,7 +87,9 @@ export default function ResultStage(p: Props) {
   useEffect(() => {
     try {
       const probe = new File([new Blob()], "x.png", { type: "image/png" });
-      setCanShare(typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] }));
+      const ok = typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] });
+      setCanShare(ok);
+      setSaveViaShare(ok && window.matchMedia("(pointer: coarse)").matches);
     } catch {
       setCanShare(false);
     }
@@ -111,23 +115,42 @@ export default function ResultStage(p: Props) {
     return canvasToBlob(c, type, type === "image/jpeg" ? 0.94 : undefined);
   };
 
-  const download = async (kind: "png" | "jpeg") => {
+  const downloadFile = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName(layout, "png");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  /** "Save image": straight to Photos on a phone (via the share sheet), a PNG download on a computer. */
+  const save = async () => {
     if (busy) return;
-    setBusy(kind);
+    setBusy("save");
+    let blob: Blob | null = null;
     try {
-      const blob = await exportBlob(kind === "png" ? "image/png" : "image/jpeg");
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName(layout, kind === "png" ? "png" : "jpg");
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      blob = await exportBlob("image/png");
+      if (saveViaShare) {
+        // files only (no text), so "Save Image" is the first option in the sheet
+        await navigator.share({ files: [new File([blob], fileName(layout, "png"), { type: "image/png" })] });
+        setToast("Saved to your photos 🎄");
+      } else {
+        downloadFile(blob);
+        setToast("Saved your strip 🎄");
+      }
       sound.tada();
-      setToast(`Saved your strip as ${kind.toUpperCase()} 🎄`);
-    } catch {
-      setToast("Hmm, the download didn't work. Please try again.");
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      // the share sheet was refused: fall back to a normal download
+      if (blob) {
+        downloadFile(blob);
+        setToast("Saved your strip 🎄");
+      } else {
+        setToast("Hmm, saving didn't work. Please try again.");
+      }
     } finally {
       setBusy(null);
     }
@@ -141,7 +164,7 @@ export default function ResultStage(p: Props) {
       const file = new File([blob], fileName(layout, "png"), { type: "image/png" });
       await navigator.share({ files: [file], title: "My Christmas photo strip", text: "Merry Christmas! ✨" });
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setToast("Sharing isn't available here. Try downloading instead.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) setToast("Sharing isn't available here. Try Save image instead.");
     } finally {
       setBusy(null);
     }
@@ -185,7 +208,7 @@ export default function ResultStage(p: Props) {
           >
             Your strip is ready <span className="wiggle inline-block">🎄</span>
           </motion.h2>
-          <p className="mt-1 text-cream/60">Dress it up, then take it home. Changes apply to the downloaded print.</p>
+          <p className="mt-1 text-cream/60">Dress it up, then take it home. Changes apply to the saved image.</p>
         </div>
 
         {/* layout */}
@@ -218,11 +241,8 @@ export default function ResultStage(p: Props) {
 
         {/* actions */}
         <div className="flex flex-wrap gap-2.5">
-          <button type="button" className="btn btn-red" onClick={() => download("png")} disabled={!!busy}>
-            {busy === "png" ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} Download PNG
-          </button>
-          <button type="button" className="btn btn-gold" onClick={() => download("jpeg")} disabled={!!busy}>
-            {busy === "jpeg" ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} JPEG
+          <button type="button" className="btn btn-red" onClick={save} disabled={!!busy}>
+            {busy === "save" ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} Save image
           </button>
           {canShare && (
             <button type="button" className="btn btn-cream" onClick={share} disabled={!!busy}>
