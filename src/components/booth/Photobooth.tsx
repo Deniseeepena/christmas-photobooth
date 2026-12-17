@@ -7,17 +7,18 @@ import FairyLights from "@/components/ambient/FairyLights";
 import Footer from "@/components/ambient/Footer";
 import { loadCanvasFonts, type CanvasFonts } from "@/lib/fonts";
 import { sound } from "@/lib/sound";
-import { SHOTS, type BoothStage, type FilterId, type FrameId, type Layout, type Photo, type PhotoSlots } from "@/lib/types";
+import type { BoothStage, FilterId, FrameId, Layout, Photo, PhotoSlots, ShotCount } from "@/lib/types";
 import CameraStage from "./CameraStage";
 import Developing from "./Developing";
 import ResultStage from "./ResultStage";
 
-const empty = (): PhotoSlots => Array(SHOTS).fill(null);
+const empty = (n: ShotCount = 4): PhotoSlots => Array(n).fill(null);
 
 /** The booth itself: owns the session state and moves between camera → developing → result. */
 export default function Photobooth({ onExit }: { onExit: () => void }) {
   const [stage, setStage] = useState<BoothStage>("camera");
-  const [photos, setPhotos] = useState<PhotoSlots>(empty);
+  const [shots, setShotsState] = useState<ShotCount>(4);
+  const [photos, setPhotos] = useState<PhotoSlots>(() => empty(4));
   const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
   const [filter, setFilter] = useState<FilterId>("original");
   const [intensity, setIntensity] = useState(1);
@@ -45,6 +46,12 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [stage]);
+
+  /** Switch between 3- and 4-photo strips, keeping any photos already taken that still fit. */
+  const setShots = (n: ShotCount) => {
+    setShotsState(n);
+    setPhotos((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? null));
+  };
 
   const complete = (p: PhotoSlots) => {
     setPhotos(p);
@@ -83,7 +90,7 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
           <h1 className="font-display text-2xl font-bold italic leading-none text-cream sm:text-3xl">
             Denise&apos;s <span className="text-berry">Photo Booth</span>
           </h1>
-          <p className="mt-1 whitespace-nowrap font-pixel text-xs tracking-[0.15em] text-gold-soft/70 sm:text-sm sm:tracking-[0.25em]">4 SNAPS · 1 STRIP · ALL CHEER</p>
+          <p className="mt-1 whitespace-nowrap font-pixel text-xs tracking-[0.15em] text-gold-soft/70 sm:text-sm sm:tracking-[0.25em]">SNAP · PRINT · ALL CHEER</p>
         </div>
         <button
           type="button"
@@ -123,6 +130,8 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
                 setIntensity={setIntensity}
                 mirror={mirror}
                 setMirror={setMirror}
+                shots={shots}
+                setShots={setShots}
               />
             </motion.div>
           )}
@@ -167,7 +176,7 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
                     setStage("camera");
                   }}
                   onAnother={() => {
-                    setPhotos(empty());
+                    setPhotos(empty(shots));
                     setRetakeIndex(null);
                     setStage("camera");
                   }}

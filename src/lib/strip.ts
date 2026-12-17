@@ -1,4 +1,4 @@
-import type { FrameId, Layout, Rect, StripText } from "./types";
+import type { FrameId, Layout, Rect, ShotCount, StripText } from "./types";
 import type { CanvasFonts } from "./fonts";
 import { FRAME_MAP } from "./frames";
 import { mulberry32 } from "./canvas";
@@ -25,27 +25,38 @@ export interface Geometry {
   footer: Rect;
 }
 
-function stripGeometry(): Geometry {
-  const rects = Array.from({ length: 4 }, (_, i) => ({
+function stripGeometry(n: ShotCount = 4): Geometry {
+  // a solo print gets one tall portrait photo; otherwise 4:3 photos stacked
+  const ph = n === 1 ? 516 : STRIP.photoH;
+  const rects = Array.from({ length: n }, (_, i) => ({
     x: STRIP.padX,
-    y: STRIP.top + i * (STRIP.photoH + STRIP.gap),
+    y: STRIP.top + i * (ph + STRIP.gap),
     w: STRIP.photoW,
-    h: STRIP.photoH,
+    h: ph,
   }));
-  const fy = STRIP.top + 4 * STRIP.photoH + 3 * STRIP.gap;
-  return { W: STRIP.W, H: STRIP.H, rects, footer: { x: 0, y: fy, w: STRIP.W, h: STRIP.footer } };
+  const fy = STRIP.top + n * ph + (n - 1) * STRIP.gap;
+  return { W: STRIP.W, H: fy + STRIP.footer, rects, footer: { x: 0, y: fy, w: STRIP.W, h: STRIP.footer } };
 }
 
-/** A square-ish 2×2 card: four 4:3 photos with the same caption footer underneath. */
-function gridGeometry(): Geometry {
+/**
+ * A square-ish card. 4 photos: 2×2. 3 photos: two on top, one centred below. 1 photo: one big shot.
+ * Every slot is 4:3 so nothing gets cropped hard.
+ */
+function gridGeometry(n: ShotCount = 4): Geometry {
   const W = 640;
   const pad = 30;
   const gap = 18;
   const top = 40;
+  if (n === 1) {
+    const w = W - pad * 2;
+    const h = Math.round((w * 3) / 4);
+    const fy = top + h;
+    return { W, H: fy + STRIP.footer, rects: [{ x: pad, y: top, w, h }], footer: { x: 0, y: fy, w: W, h: STRIP.footer } };
+  }
   const pw = (W - pad * 2 - gap) / 2;
   const ph = Math.round((pw * 3) / 4);
-  const rects = Array.from({ length: 4 }, (_, i) => ({
-    x: pad + (i % 2) * (pw + gap),
+  const rects = Array.from({ length: n }, (_, i) => ({
+    x: n === 3 && i === 2 ? (W - pw) / 2 : pad + (i % 2) * (pw + gap),
     y: top + Math.floor(i / 2) * (ph + gap),
     w: pw,
     h: ph,
@@ -62,11 +73,20 @@ function withoutFooter(g: Geometry): Geometry {
   const fy = g.footer.y;
   return { ...g, H: fy + top, footer: { x: 0, y: fy, w: g.W, h: top } };
 }
-const BARE: Record<Layout, Geometry> = { strip: withoutFooter(GEOMETRY.strip), grid: withoutFooter(GEOMETRY.grid) };
+const CACHE = new Map<string, Geometry>();
 
-/** The geometry a given frame uses in a given layout. */
-export function geometryFor(layout: Layout, frame: FrameId): Geometry {
-  return FRAME_MAP[frame].noFooter ? BARE[layout] : GEOMETRY[layout];
+/** The geometry a frame uses for a layout and photo count (1, 3 or 4). */
+export function geometryFor(layout: Layout, frame: FrameId, count: number = 4): Geometry {
+  const n = (count === 1 || count === 3 ? count : 4) as ShotCount;
+  const bare = !!FRAME_MAP[frame].noFooter;
+  const key = `${layout}-${n}-${bare}`;
+  let g = CACHE.get(key);
+  if (!g) {
+    g = layout === "grid" ? gridGeometry(n) : stripGeometry(n);
+    if (bare) g = withoutFooter(g);
+    CACHE.set(key, g);
+  }
+  return g;
 }
 
 /** Kept for code that only knows the classic strip. */
@@ -106,10 +126,20 @@ function drawPlaceholder(ctx: CanvasRenderingContext2D, r: Rect, i: number) {
   ctx.fillText(String(i + 1), r.x + r.w / 2, r.y + r.h / 2);
 }
 
+/** Draws a photo to fill `r`, cropping the centre instead of stretching (like CSS object-fit: cover). */
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, r: Rect) {
+  const target = r.w / r.h;
+  let sw = img.width;
+  let sh = img.height;
+  if (sw / sh > target) sw = sh * target;
+  else sh = sw / target;
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, r.x, r.y, r.w, r.h);
+}
+
 /** Composes the full printed strip — frame artwork, filtered photos and text — onto `canvas`. */
 export function renderStrip(canvas: HTMLCanvasElement, o: RenderOptions) {
   const theme = FRAME_MAP[o.frame];
-  const geo = geometryFor(o.layout ?? "strip", o.frame);
+  const geo = geometryFor(o.layout ?? "strip", o.frame, o.photos.length);
   canvas.width = Math.round(geo.W * o.scale);
   canvas.height = Math.round(geo.H * o.scale);
   const ctx = canvas.getContext("2d");
@@ -144,7 +174,7 @@ export function renderStrip(canvas: HTMLCanvasElement, o: RenderOptions) {
       ctx.clip();
     }
     const p = o.photos[i];
-    if (p) ctx.drawImage(p, r.x, r.y, r.w, r.h);
+    if (p) drawCover(ctx, p, r);
     else drawPlaceholder(ctx, r, i);
     ctx.restore();
     if (theme.afterPhoto) {

@@ -8,7 +8,12 @@ export type FilterId =
   | "glow"
   | "sepia"
   | "dreamy"
-  | "contrast";
+  | "contrast"
+  | "boothbw"
+  | "faded70s"
+  | "instant"
+  | "tintype"
+  | "toycamera";
 
 export type FrameId =
   | "classic"
@@ -23,7 +28,8 @@ export type FrameId =
   | "plainblack"
   | "santa"
   | "reindeer"
-  | "bare";
+  | "bare"
+  | "bareblack";
 
 /** Vertical photobooth strip, or a square 2×2 card. */
 export type Layout = "strip" | "grid";
@@ -52,3 +58,6 @@ export interface Rect {
 export type BoothStage = "camera" | "developing" | "result";
 
 export const SHOTS = 4;
+
+/** How many photos a strip can hold. */
+export type ShotCount = 1 | 3 | 4;

@@ -703,6 +703,7 @@ const retro90s: FrameTheme = {
   },
   decorate(ctx, { rects, fonts }) {
     const [a, b, c, d] = rects;
+    const grid = !!b && a.y === b.y; // square layouts: keep the stickers out of the centre
     // starburst "XMAS!"
     starburst(ctx, a.x + a.w - 10, a.y + 12, 30, "#ffc935");
     ctx.save();
@@ -715,7 +716,8 @@ const retro90s: FrameTheme = {
     ctx.restore();
     // pill sticker
     ctx.save();
-    ctx.translate(b.x + 46, b.y + b.h - 6);
+    const pill = b ?? a; // solo prints put the pill on the only photo
+    ctx.translate(pill.x + 46, pill.y + pill.h - 6);
     ctx.rotate(-0.12);
     rr(ctx, -50, -13, 100, 26, 13);
     ctx.fillStyle = "#12b5a6";
@@ -728,32 +730,35 @@ const retro90s: FrameTheme = {
     ctx.textAlign = "center";
     ctx.fillText("HO HO HO", 0, 5);
     ctx.restore();
-    // smiley ornament
-    const grid = a.y === b.y; // 2×2 layout: keep the stickers out of the centre
-    const sx = grid ? c.x + 2 : c.x + c.w - 4;
-    const sy = grid ? c.y + c.h - 26 : c.y + 30;
-    circle(ctx, sx, sy, 19, "#111");
-    circle(ctx, sx, sy, 17, "#ffc935");
-    ctx.fillStyle = "#111";
-    ctx.fillRect(sx - 7, sy - 7, 3, 6);
-    ctx.fillRect(sx + 4, sy - 7, 3, 6);
-    ctx.strokeStyle = "#111";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx, sy + 1, 9, 0.3, Math.PI - 0.3);
-    ctx.stroke();
-    // heart sticker
-    ctx.save();
-    if (grid) ctx.translate(d.x + d.w - 10, d.y + d.h - 18);
-    else ctx.translate(d.x + 8, d.y + 16);
-    ctx.rotate(-0.25);
-    heart(ctx, 0, 2, 44, "#111");
-    heart(ctx, 0, 1, 38, "#e63946");
-    ctx.fillStyle = "#fff";
-    ctx.font = `400 13px ${fonts.pixel}`;
-    ctx.textAlign = "center";
-    ctx.fillText("#1 ELF", 0, 2);
-    ctx.restore();
+    // smiley ornament (needs a 3rd photo)
+    if (c) {
+      const sx = grid ? c.x + 2 : c.x + c.w - 4;
+      const sy = grid ? c.y + c.h - 26 : c.y + 30;
+      circle(ctx, sx, sy, 19, "#111");
+      circle(ctx, sx, sy, 17, "#ffc935");
+      ctx.fillStyle = "#111";
+      ctx.fillRect(sx - 7, sy - 7, 3, 6);
+      ctx.fillRect(sx + 4, sy - 7, 3, 6);
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy + 1, 9, 0.3, Math.PI - 0.3);
+      ctx.stroke();
+    }
+    // heart sticker (only when there is a 4th photo)
+    if (d) {
+      ctx.save();
+      if (grid) ctx.translate(d.x + d.w - 10, d.y + d.h - 18);
+      else ctx.translate(d.x + 8, d.y + 16);
+      ctx.rotate(-0.25);
+      heart(ctx, 0, 2, 44, "#111");
+      heart(ctx, 0, 1, 38, "#e63946");
+      ctx.fillStyle = "#fff";
+      ctx.font = `400 13px ${fonts.pixel}`;
+      ctx.textAlign = "center";
+      ctx.fillText("#1 ELF", 0, 2);
+      ctx.restore();
+    }
   },
   text(ctx, env, t) {
     const { W, fonts } = env;
@@ -1013,8 +1018,8 @@ const reindeer: FrameTheme = {
 /* ───────────────────────────── 13. Photos only ───────────────────────────── */
 const bare: FrameTheme = {
   id: "bare",
-  name: "Photos Only",
-  tagline: "Just your four photos, no caption",
+  name: "Photos Only White",
+  tagline: "Just your photos on white, no caption",
   swatches: ["#ffffff", "#ffffff", "#dddddd"],
   noFooter: true,
   background(ctx, { W, H }) {
@@ -1026,7 +1031,22 @@ const bare: FrameTheme = {
   text() {},
 };
 
+const bareblack: FrameTheme = {
+  id: "bareblack",
+  name: "Photos Only Black",
+  tagline: "Just your photos on black, no caption",
+  swatches: ["#111111", "#111111", "#444444"],
+  noFooter: true,
+  background(ctx, { W, H }) {
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(0, 0, W, H);
+  },
+  mat() {},
+  decorate() {},
+  text() {},
+};
+
 export const FRAMES: FrameTheme[] = [
-  classic, santa, reindeer, vintage, candycane, snowy, gold, gingerbread, pink, retro90s, plain, plainblack, bare,
+  classic, santa, reindeer, vintage, candycane, snowy, gold, gingerbread, pink, retro90s, plain, plainblack, bare, bareblack,
 ];
 export const FRAME_MAP = Object.fromEntries(FRAMES.map((f) => [f.id, f])) as Record<FrameId, FrameTheme>;

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Check, Download, Grid2x2, Loader2, RectangleVertical, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { FILTER_MAP, applyFilter } from "@/lib/filters";
 import { FRAMES, FRAME_MAP } from "@/lib/frames";
-import { EXPORT_SCALE, GEOMETRY, renderStrip } from "@/lib/strip";
+import { EXPORT_SCALE, geometryFor, renderStrip } from "@/lib/strip";
 import { canvasToBlob, makeCanvas } from "@/lib/canvas";
 import type { CanvasFonts } from "@/lib/fonts";
 import { sound } from "@/lib/sound";
@@ -40,14 +40,17 @@ function fileName(layout: Layout, ext: string) {
   return `denises-christmas-photobooth-${layout === "grid" ? "square" : "strip"}-${stamp}.${ext}`;
 }
 
-const LAYOUTS: { id: Layout; name: string; hint: string; Icon: typeof Grid2x2 }[] = [
-  { id: "strip", name: "Strip", hint: "4 in a row", Icon: RectangleVertical },
-  { id: "grid", name: "Square", hint: "2 × 2 grid", Icon: Grid2x2 },
+const LAYOUTS: { id: Layout; name: string; hint: (n: number) => string; Icon: typeof Grid2x2 }[] = [
+  { id: "strip", name: "Strip", hint: (n) => (n === 1 ? "tall print" : `${n} in a row`), Icon: RectangleVertical },
+  { id: "grid", name: "Square", hint: (n) => (n === 1 ? "square print" : n === 3 ? "2 + 1" : "2 × 2 grid"), Icon: Grid2x2 },
 ];
 
 export default function ResultStage(p: Props) {
-  const { photos, fonts, filter, frame, layout, caption, showDate, date } = p;
-  const geo = GEOMETRY[layout];
+  const { photos, fonts, filter, frame, caption, showDate, date } = p;
+  const layout: Layout = p.layout;
+  const count = photos.length;
+  /** Every frame tile shares one shape; footer-less frames sit inside it. */
+  const tile = geometryFor(layout, "classic", count);
   const intensity = useDeferredValue(p.intensity);
   const deferredCaption = useDeferredValue(caption);
   const preview = useRef<HTMLCanvasElement>(null);
@@ -156,15 +159,35 @@ export default function ResultStage(p: Props) {
     }
   };
 
+  /** Share the picture; where a browser can't share files, copy it to the clipboard (or save it) instead. */
   const share = async () => {
     if (busy) return;
     setBusy("share");
+    let blob: Blob | null = null;
     try {
-      const blob = await exportBlob("image/png");
-      const file = new File([blob], fileName(layout, "png"), { type: "image/png" });
-      await navigator.share({ files: [file], title: "My Christmas photo strip", text: "Merry Christmas! ✨" });
+      blob = await exportBlob("image/png");
+      if (canShare) {
+        const file = new File([blob], fileName(layout, "png"), { type: "image/png" });
+        await navigator.share({ files: [file], title: "My Christmas photo strip", text: "Merry Christmas! ✨" });
+        return;
+      }
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        const copied = navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        const timeout = new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("timeout")), 4000));
+        await Promise.race([copied, timeout]);
+        sound.pop();
+        setToast("Picture copied! Paste it into a message or email to share 🎄");
+        return;
+      }
+      throw new Error("no sharing");
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setToast("Sharing isn't available here. Try Save image instead.");
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      if (blob) {
+        downloadFile(blob);
+        setToast("This browser can't share pictures, so it's saved for you to share 🎄");
+      } else {
+        setToast("Hmm, sharing didn't work. Please try again.");
+      }
     } finally {
       setBusy(null);
     }
@@ -206,7 +229,7 @@ export default function ResultStage(p: Props) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            Your strip is ready <span className="wiggle inline-block">🎄</span>
+            {count === 1 ? "Your print is ready" : "Your strip is ready"} <span className="wiggle inline-block">🎄</span>
           </motion.h2>
           <p className="mt-1 text-cream/60">Dress it up, then take it home. Changes apply to the saved image.</p>
         </div>
@@ -232,23 +255,22 @@ export default function ResultStage(p: Props) {
                   }`}
                 >
                   <Icon size={16} /> {name}
-                  <span className={`hidden font-normal sm:inline ${on ? "text-cream/75" : "text-ink/45"}`}>· {hint}</span>
+                  <span className={`hidden font-normal sm:inline ${on ? "text-cream/75" : "text-ink/45"}`}>· {hint(count)}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
+
         {/* actions */}
         <div className="flex flex-wrap gap-2.5">
           <button type="button" className="btn btn-red" onClick={save} disabled={!!busy}>
             {busy === "save" ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} Save image
           </button>
-          {canShare && (
-            <button type="button" className="btn btn-cream" onClick={share} disabled={!!busy}>
-              {busy === "share" ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />} Share
-            </button>
-          )}
+          <button type="button" className="btn btn-cream" onClick={share} disabled={!!busy}>
+            {busy === "share" ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />} Share
+          </button>
           <button type="button" className="btn btn-green" onClick={p.onAnother} disabled={!!busy}>
             <Sparkles size={17} /> Take another strip
           </button>
@@ -263,7 +285,7 @@ export default function ResultStage(p: Props) {
             </span>
           </div>
           <div className={`grid gap-2.5 ${
-              layout === "grid" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4 sm:grid-cols-6"
+              layout === "grid" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4 sm:grid-cols-7"
             }`}
             role="radiogroup"
             aria-label="Frame">
@@ -294,7 +316,7 @@ export default function ResultStage(p: Props) {
                       src={framePreviews[f.id]}
                       alt=""
                       className="block w-full object-contain"
-                      style={{ aspectRatio: `${geo.W} / ${geo.H}` }}
+                      style={{ aspectRatio: `${tile.W} / ${tile.H}` }}
                     />
                     {on && (
                       <span className="absolute right-1 top-1 rounded-full bg-gold-soft p-0.5 text-ink">
