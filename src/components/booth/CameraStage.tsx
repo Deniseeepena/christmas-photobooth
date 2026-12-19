@@ -288,10 +288,10 @@ export default function CameraStage(p: Props) {
   const ready = cam.status === "ready";
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
       {/* ── The booth ── */}
-      <section className="paper card relative min-w-0 overflow-hidden p-3 sm:p-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
+      <section className="paper card relative min-w-0 overflow-hidden p-3 sm:p-4">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <div className="hidden items-center gap-1.5 sm:flex" aria-hidden>
             {Array.from({ length: 5 }, (_, i) => (
               <span key={i} className="marquee-bulb size-2.5 rounded-full" style={{ animationDelay: `${i * 0.24}s` }} />
@@ -315,7 +315,7 @@ export default function CameraStage(p: Props) {
 
         <div
           ref={previewRef}
-          className="relative mx-auto aspect-[4/3] w-full max-w-[calc(52svh*4/3)] overflow-hidden rounded-xl border-[3px] border-ink bg-night"
+          className="relative mx-auto aspect-[4/3] w-full max-w-[calc(34svh*4/3)] lg:max-w-[calc(44svh*4/3)] overflow-hidden rounded-xl border-[3px] border-ink bg-night"
           style={{ touchAction: "pan-x pan-y" }}
         >
           {semiWide && (
@@ -524,7 +524,7 @@ export default function CameraStage(p: Props) {
 
         {/* zoom slider */}
         {ready && (
-          <label className="mt-3 flex items-center gap-3 px-1">
+          <label className="mx-auto mt-2 flex w-full max-w-[calc(34svh*4/3)] items-center gap-3 px-1 lg:max-w-[calc(44svh*4/3)]">
             <span className="font-pixel text-base tracking-wider text-ink/70">Zoom</span>
             <input
               type="range"
@@ -544,7 +544,7 @@ export default function CameraStage(p: Props) {
         )}
 
         {/* controls */}
-        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div className="flex justify-start">
             {retakeIndex !== null ? (
               <button type="button" className="btn btn-cream btn-sm" onClick={p.onCancelRetake} disabled={busy}>
@@ -567,9 +567,9 @@ export default function CameraStage(p: Props) {
             onClick={shoot}
             disabled={!ready || busy}
             aria-label={busy ? "Taking photos" : "Take photos"}
-            className="shutter flex size-20 items-center justify-center rounded-full text-cream sm:size-24"
+            className="shutter flex size-16 items-center justify-center rounded-full text-cream sm:size-20"
           >
-            {busy ? <Loader2 className="animate-spin" size={30} /> : <Camera size={34} strokeWidth={2.2} />}
+            {busy ? <Loader2 className="animate-spin" size={26} /> : <Camera size={28} strokeWidth={2.2} />}
           </button>
           <div className="flex justify-end">
             <button
@@ -584,7 +584,7 @@ export default function CameraStage(p: Props) {
             </button>
           </div>
         </div>
-        <p className="mt-3 text-center font-script text-xl text-ink/70">
+        <p className="mt-1.5 text-center font-script text-base leading-tight text-ink/70 sm:text-lg">
           {busy
             ? "Smile! ✨"
             : retakeIndex !== null
@@ -598,7 +598,7 @@ export default function CameraStage(p: Props) {
         {uploadError && <p className="mt-1 text-center text-sm text-berry">{uploadError}</p>}
 
         {/* filters: always right under the camera so you can switch them while you shoot */}
-        <div className="mt-4 rounded-xl border-2 border-ink bg-night/95 p-3">
+        <div className="mt-3 rounded-xl border-2 border-ink bg-night/95 p-2.5">
           <FilterPicker
             value={filter}
             onChange={p.setFilter}
@@ -642,7 +642,7 @@ export default function CameraStage(p: Props) {
                   sound.pop();
                   p.setShots(n);
                 }}
-                className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-bold transition disabled:opacity-50 ${
+                className={`min-w-0 flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
                   shots === n ? "bg-berry text-cream" : "text-ink/70 hover:text-ink"
                 }`}
               >
