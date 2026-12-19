@@ -45,41 +45,11 @@ function toPhoto(canvas: HTMLCanvasElement): Photo {
   return { id: uid(), canvas, thumb: t.toDataURL("image/jpeg", 0.85) };
 }
 
-/**
- * "Semi-wide": keep the camera's whole view inside the 4:3 photo instead of cropping it,
- * and fill any leftover space with a soft blurred copy (like phone stories).
- */
-function fitToPhoto(source: CanvasImageSource, sw: number, sh: number, mirror: boolean): HTMLCanvasElement {
-  const outW = Math.min(MAX_W, Math.max(640, Math.round(Math.max(sw, sh * PHOTO_ASPECT))));
-  const outH = Math.round(outW / PHOTO_ASPECT);
-  const c = makeCanvas(outW, outH);
-  const ctx = ctx2d(c);
-  ctx.imageSmoothingQuality = "high";
-  if (mirror) {
-    ctx.translate(outW, 0);
-    ctx.scale(-1, 1);
-  }
-  // blurred backdrop: shrink a cover-fit copy a lot, then scale it back up
-  const tiny = makeCanvas(outW / 24, outH / 24);
-  const t = ctx2d(tiny);
-  const cover = Math.max(tiny.width / sw, tiny.height / sh);
-  t.drawImage(source, (tiny.width - sw * cover) / 2, (tiny.height - sh * cover) / 2, sw * cover, sh * cover);
-  ctx.globalAlpha = 0.85;
-  ctx.drawImage(tiny, 0, 0, outW, outH);
-  ctx.globalAlpha = 1;
-  // the whole frame, fitted inside
-  const fit = Math.min(outW / sw, outH / sh);
-  const dw = sw * fit;
-  const dh = sh * fit;
-  ctx.drawImage(source, 0, 0, sw, sh, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
-  return c;
-}
-
-export function captureFromVideo(video: HTMLVideoElement, mirror: boolean, digitalZoom = 1, fitWhole = false): Photo {
+export function captureFromVideo(video: HTMLVideoElement, mirror: boolean, digitalZoom = 1): Photo {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
   if (!vw || !vh) throw new Error("Camera is not ready yet");
-  return toPhoto(fitWhole ? fitToPhoto(video, vw, vh, mirror) : cropToPhoto(video, vw, vh, mirror, digitalZoom));
+  return toPhoto(cropToPhoto(video, vw, vh, mirror, digitalZoom));
 }
 
 export async function photoFromFile(file: File): Promise<Photo> {

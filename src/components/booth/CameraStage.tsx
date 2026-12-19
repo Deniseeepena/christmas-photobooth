@@ -83,9 +83,6 @@ export default function CameraStage(p: Props) {
     const t = window.setTimeout(() => setZoomNote(null), 3200);
     return () => window.clearTimeout(t);
   }, [zoomNote]);
-  /** Without a real wide lens, 0.5x shows the camera's whole view instead of cropping it ("semi-wide"). */
-  const [videoAspect, setVideoAspect] = useState(4 / 3);
-  const semiWide = wide && !wideAvailable;
   const goWide = () => {
     sound.pop();
     setZoomState(1);
@@ -93,13 +90,8 @@ export default function CameraStage(p: Props) {
       setWide(true);
       return;
     }
-    if (Math.abs(videoAspect - 4 / 3) < 0.03) {
-      // the camera already sends a 4:3 picture, so nothing is being cropped away
-      setZoomNote("This camera is already showing its widest view.");
-      return;
-    }
-    setWide(true);
-    setZoomNote("Semi-wide: showing the camera's whole view ✨");
+    // no ultra-wide lens (e.g. iPhone selfie camera): 1x already fills the photo with the widest view
+    setZoomNote("This camera has no wide lens: you're already seeing its widest view.");
   };
   const maxZoom = Math.min(5, Math.max(3, hardwareZoom?.max ?? 3));
   const hwZoom = hardwareZoom ? Math.min(hardwareZoom.max, Math.max(Math.max(1, hardwareZoom.min), zoom)) : 1;
@@ -159,26 +151,6 @@ export default function CameraStage(p: Props) {
 
   // keep the <video> attached to the current stream
   const { videoRef, stream } = cam;
-  const backdropRef = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const b = backdropRef.current;
-    if (b && stream && b.srcObject !== stream) {
-      b.srcObject = stream;
-      void b.play().catch(() => undefined);
-    }
-  });
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const read = () => v.videoWidth && v.videoHeight && setVideoAspect(v.videoWidth / v.videoHeight);
-    read();
-    v.addEventListener("loadedmetadata", read);
-    v.addEventListener("resize", read);
-    return () => {
-      v.removeEventListener("loadedmetadata", read);
-      v.removeEventListener("resize", read);
-    };
-  }, [videoRef, stream]);
   useEffect(() => {
     const v = videoRef.current;
     if (v && stream && v.srcObject !== stream) {
@@ -223,7 +195,7 @@ export default function CameraStage(p: Props) {
         await wait(torch ? 450 : 380);
       }
       try {
-        current[i] = captureFromVideo(v, mirror, digitalZoom, semiWide);
+        current[i] = captureFromVideo(v, mirror, digitalZoom);
       } catch {
         break;
       } finally {
@@ -288,9 +260,9 @@ export default function CameraStage(p: Props) {
   const ready = cam.status === "ready";
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
       {/* ── The booth ── */}
-      <section className="paper card relative min-w-0 overflow-hidden p-3 sm:p-4">
+      <section className="paper card relative mx-auto w-full min-w-0 max-w-xl overflow-hidden p-3 sm:p-4">
         <div className="mb-2 flex items-center justify-between gap-3">
           <div className="hidden items-center gap-1.5 sm:flex" aria-hidden>
             {Array.from({ length: 5 }, (_, i) => (
@@ -318,23 +290,12 @@ export default function CameraStage(p: Props) {
           className="relative mx-auto aspect-[4/3] w-full max-w-[calc(34svh*4/3)] lg:max-w-[calc(44svh*4/3)] overflow-hidden rounded-xl border-[3px] border-ink bg-night"
           style={{ touchAction: "pan-x pan-y" }}
         >
-          {semiWide && (
-            <video
-              ref={backdropRef}
-              playsInline
-              muted
-              autoPlay
-              aria-hidden
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-80 blur-2xl"
-              style={{ transform: mirror ? "scaleX(-1.1) scaleY(1.1)" : undefined, filter: `blur(24px) ${cssFilter(def, intensity).replace("none", "")}` }}
-            />
-          )}
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            className={`relative h-full w-full transition-opacity duration-500 ${semiWide ? "object-contain" : "object-cover"} ${
+            className={`relative h-full w-full transition-opacity duration-500 object-cover ${
               ready ? "opacity-100" : "opacity-0"
             }`}
             style={{
@@ -627,10 +588,10 @@ export default function CameraStage(p: Props) {
       </section>
 
       {/* ── Side panel: strip slots ── */}
-      <aside className="flex min-w-0 flex-col gap-5 rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm">
+      <aside className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-5 rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm">
         <div className="flex flex-col gap-2">
           <span className="label text-gold-soft">Photos per print</span>
-          <div className="flex w-full rounded-full border-2 border-ink bg-cream p-0.5" role="radiogroup" aria-label="Number of photos">
+          <div className="grid w-full grid-cols-4 gap-1 rounded-2xl border-2 border-ink bg-cream p-1" role="radiogroup" aria-label="Number of photos">
             {([1, 2, 3, 4] as const).map((n) => (
               <button
                 key={n}
@@ -642,11 +603,12 @@ export default function CameraStage(p: Props) {
                   sound.pop();
                   p.setShots(n);
                 }}
-                className={`min-w-0 flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+                className={`flex min-w-0 flex-col items-center justify-center rounded-xl py-1 font-bold leading-none transition disabled:opacity-50 ${
                   shots === n ? "bg-berry text-cream" : "text-ink/70 hover:text-ink"
                 }`}
               >
-                {n === 1 ? "1 photo" : `${n} photos`}
+                <span className="text-lg">{n}</span>
+                <span className="mt-0.5 text-[10px] uppercase tracking-wide">{n === 1 ? "photo" : "photos"}</span>
               </button>
             ))}
           </div>
