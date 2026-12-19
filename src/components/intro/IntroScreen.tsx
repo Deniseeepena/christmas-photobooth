@@ -8,6 +8,7 @@ import Footer from "@/components/ambient/Footer";
 import { sound } from "@/lib/sound";
 import { music } from "@/lib/music";
 import Santa from "./Santa";
+import Snowman from "./Snowman";
 
 const GREETING = "Merry Christmas!";
 const BURST = Array.from({ length: 22 }, (_, i) => {
@@ -82,6 +83,7 @@ export default function IntroScreen({ onEnter }: { onEnter: () => void }) {
               </motion.span>
             ))}
         </motion.button>
+        <Snowman className="absolute -left-6 bottom-0 h-24 w-20 sm:-left-24 sm:h-36 sm:w-32 md:-left-32" />
         <Santa className="absolute -right-6 bottom-0 h-24 w-20 sm:-right-24 sm:h-36 sm:w-32 md:-right-32" />
         </div>
 
