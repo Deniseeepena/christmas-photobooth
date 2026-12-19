@@ -47,7 +47,7 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [stage]);
 
-  /** Switch between 3- and 4-photo strips, keeping any photos already taken that still fit. */
+  /** Switch between 1-, 2-, 3- and 4-photo strips, keeping any photos already taken that still fit. */
   const setShots = (n: ShotCount) => {
     setShotsState(n);
     setPhotos((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? null));

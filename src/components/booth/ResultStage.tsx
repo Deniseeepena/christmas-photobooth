@@ -42,7 +42,7 @@ function fileName(layout: Layout, ext: string) {
 
 const LAYOUTS: { id: Layout; name: string; hint: (n: number) => string; Icon: typeof Grid2x2 }[] = [
   { id: "strip", name: "Strip", hint: (n) => (n === 1 ? "tall print" : `${n} in a row`), Icon: RectangleVertical },
-  { id: "grid", name: "Square", hint: (n) => (n === 1 ? "square print" : n === 3 ? "2 + 1" : "2 × 2 grid"), Icon: Grid2x2 },
+  { id: "grid", name: "Square", hint: (n) => (n === 1 ? "square print" : n === 2 ? "side by side" : n === 3 ? "2 + 1" : "2 × 2 grid"), Icon: Grid2x2 },
 ];
 
 export default function ResultStage(p: Props) {

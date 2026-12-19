@@ -13,7 +13,29 @@ export type FilterId =
   | "faded70s"
   | "instant"
   | "tintype"
-  | "toycamera";
+  | "toycamera"
+  // vintage, no grain
+  | "super8"
+  | "fadedrose"
+  | "cyanotype"
+  | "silverplate"
+  | "noir"
+  | "dusty"
+  | "mod60s"
+  | "tealfade"
+  | "eggnog"
+  | "gilded"
+  // modern, no grain
+  | "candy"
+  | "frost"
+  | "evergreen"
+  | "goldenhour"
+  | "vivid"
+  | "pastel"
+  | "moonlight"
+  | "rosegold"
+  | "crisp"
+  | "sugarplum";
 
 export type FrameId =
   | "classic"
@@ -60,4 +82,4 @@ export type BoothStage = "camera" | "developing" | "result";
 export const SHOTS = 4;
 
 /** How many photos a strip can hold. */
-export type ShotCount = 1 | 3 | 4;
+export type ShotCount = 1 | 2 | 3 | 4;

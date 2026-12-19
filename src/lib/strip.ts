@@ -39,7 +39,8 @@ function stripGeometry(n: ShotCount = 4): Geometry {
 }
 
 /**
- * A square-ish card. 4 photos: 2×2. 3 photos: two on top, one centred below. 1 photo: one big shot.
+ * A square-ish card. 4 photos: 2×2. 3 photos: two on top, one centred below. 2 photos: side by side.
+ * 1 photo: one big shot.
  * Every slot is 4:3 so nothing gets cropped hard.
  */
 function gridGeometry(n: ShotCount = 4): Geometry {
@@ -61,7 +62,8 @@ function gridGeometry(n: ShotCount = 4): Geometry {
     w: pw,
     h: ph,
   }));
-  const fy = top + ph * 2 + gap;
+  const rows = Math.ceil(n / 2);
+  const fy = top + ph * rows + gap * (rows - 1);
   return { W, H: fy + STRIP.footer, rects, footer: { x: 0, y: fy, w: W, h: STRIP.footer } };
 }
 
@@ -75,9 +77,9 @@ function withoutFooter(g: Geometry): Geometry {
 }
 const CACHE = new Map<string, Geometry>();
 
-/** The geometry a frame uses for a layout and photo count (1, 3 or 4). */
+/** The geometry a frame uses for a layout and photo count (1–4). */
 export function geometryFor(layout: Layout, frame: FrameId, count: number = 4): Geometry {
-  const n = (count === 1 || count === 3 ? count : 4) as ShotCount;
+  const n = (count >= 1 && count <= 3 ? count : 4) as ShotCount;
   const bare = !!FRAME_MAP[frame].noFooter;
   const key = `${layout}-${n}-${bare}`;
   let g = CACHE.get(key);

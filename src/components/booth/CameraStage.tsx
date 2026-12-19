@@ -614,7 +614,7 @@ export default function CameraStage(p: Props) {
         <div className="flex flex-col gap-2">
           <span className="label text-gold-soft">Photos per print</span>
           <div className="flex w-full rounded-full border-2 border-ink bg-cream p-0.5" role="radiogroup" aria-label="Number of photos">
-            {([1, 3, 4] as const).map((n) => (
+            {([1, 2, 3, 4] as const).map((n) => (
               <button
                 key={n}
                 type="button"
@@ -625,7 +625,7 @@ export default function CameraStage(p: Props) {
                   sound.pop();
                   p.setShots(n);
                 }}
-                className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold transition disabled:opacity-50 ${
+                className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-bold transition disabled:opacity-50 ${
                   shots === n ? "bg-berry text-cream" : "text-ink/70 hover:text-ink"
                 }`}
               >
@@ -641,7 +641,7 @@ export default function CameraStage(p: Props) {
               {filled}/{SHOTS}
             </span>
           </div>
-          <div className={`grid gap-2 lg:grid-cols-2 ${SHOTS === 1 ? "grid-cols-2" : SHOTS === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
+          <div className={`grid gap-2 lg:grid-cols-2 ${SHOTS <= 2 ? "grid-cols-2" : SHOTS === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
             {photos.map((ph, i) => {
               const isActive = (active ?? nextIndex) === i && (busy || retakeIndex === i);
               return (
