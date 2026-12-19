@@ -23,6 +23,7 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
   const [filter, setFilter] = useState<FilterId>("original");
   const [intensity, setIntensity] = useState(1);
   const [frame, setFrame] = useState<FrameId>("classic");
+  const [bgColor, setBgColor] = useState("#f6c1cc");
   const [layout, setLayout] = useState<Layout>("strip");
   const [mirror, setMirror] = useState(true);
   const [caption, setCaption] = useState(() => `Merry Christmas ${new Date().getFullYear()}`);
@@ -164,6 +165,8 @@ export default function Photobooth({ onExit }: { onExit: () => void }) {
                   setIntensity={setIntensity}
                   frame={frame}
                   setFrame={setFrame}
+                  bgColor={bgColor}
+                  setBgColor={setBgColor}
                   layout={layout}
                   setLayout={setLayout}
                   caption={caption}

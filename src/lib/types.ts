@@ -35,7 +35,16 @@ export type FilterId =
   | "moonlight"
   | "rosegold"
   | "crisp"
-  | "sugarplum";
+  | "sugarplum"
+  // clean, no grain
+  | "plainbw"
+  | "softbw"
+  | "matte"
+  | "snowglobe"
+  | "cocoa"
+  | "peppermint"
+  | "blush"
+  | "mistletoe";
 
 export type FrameId =
   | "classic"
@@ -46,12 +55,25 @@ export type FrameId =
   | "gingerbread"
   | "pink"
   | "retro90s"
-  | "plain"
-  | "plainblack"
   | "santa"
   | "reindeer"
   | "bare"
-  | "bareblack";
+  | "bareblack"
+  | "custom"
+  | "booth"
+  | "plaid"
+  | "cocoa"
+  | "frosty"
+  | "sugar"
+  | "starry"
+  | "penguins"
+  | "birthday"
+  | "halloween"
+  | "romance"
+  | "cats"
+  | "dogs"
+  | "hedgehogs"
+  | "critters";
 
 /** Vertical photobooth strip, or a square 2×2 card. */
 export type Layout = "strip" | "grid";

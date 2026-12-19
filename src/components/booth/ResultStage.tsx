@@ -21,6 +21,9 @@ interface Props {
   setIntensity: (k: number) => void;
   frame: FrameId;
   setFrame: (f: FrameId) => void;
+  /** Background colour for the "Plain Color" frame. */
+  bgColor: string;
+  setBgColor: (c: string) => void;
   layout: Layout;
   setLayout: (l: Layout) => void;
   caption: string;
@@ -40,13 +43,40 @@ function fileName(layout: Layout, ext: string) {
   return `denises-christmas-photobooth-${layout === "grid" ? "square" : "strip"}-${stamp}.${ext}`;
 }
 
+/** Colour choices for the "Plain" frame; the rainbow button opens a full color picker. */
+const BG_COLORS: { group: string; colors: [string, string][] }[] = [
+  {
+    group: "Pastels",
+    colors: [
+      ["#f6c1cc", "Pastel pink"], ["#ffd9e4", "Baby pink"], ["#ffd6c2", "Peach"], ["#ffe8b8", "Butter yellow"],
+      ["#fff5c9", "Lemon"], ["#d6f5d0", "Pistachio"], ["#bfe3d0", "Mint"], ["#c9f0ec", "Aqua"],
+      ["#cfe6f7", "Baby blue"], ["#c7d7f5", "Periwinkle"], ["#dccbf5", "Lavender"], ["#ecd3f2", "Lilac"],
+    ],
+  },
+  {
+    group: "Classics",
+    colors: [
+      ["#ffffff", "White"], ["#f7f1e3", "Cream"], ["#e9e4da", "Oat"], ["#c9c4bb", "Light gray"],
+      ["#8a8a8a", "Gray"], ["#3b3b3b", "Charcoal"], ["#111111", "Black"], ["#c8a27a", "Latte"],
+    ],
+  },
+  {
+    group: "Bold",
+    colors: [
+      ["#c8102e", "Christmas red"], ["#8e1b3a", "Berry"], ["#ff5d8f", "Hot pink"], ["#ff8a3d", "Orange"],
+      ["#e8c56a", "Gold"], ["#1f4d36", "Pine green"], ["#3aa17e", "Emerald"], ["#2a7de1", "Blue"],
+      ["#13204a", "Navy"], ["#6b3fa0", "Purple"], ["#6b3e26", "Chocolate"],
+    ],
+  },
+];
+
 const LAYOUTS: { id: Layout; name: string; hint: (n: number) => string; Icon: typeof Grid2x2 }[] = [
   { id: "strip", name: "Strip", hint: (n) => (n === 1 ? "tall print" : `${n} in a row`), Icon: RectangleVertical },
   { id: "grid", name: "Square", hint: (n) => (n === 1 ? "square print" : n === 2 ? "side by side" : n === 3 ? "2 + 1" : "2 × 2 grid"), Icon: Grid2x2 },
 ];
 
 export default function ResultStage(p: Props) {
-  const { photos, fonts, filter, frame, caption, showDate, date } = p;
+  const { photos, fonts, filter, frame, caption, showDate, date, bgColor } = p;
   const layout: Layout = p.layout;
   const count = photos.length;
   /** Every frame tile shares one shape; footer-less frames sit inside it. */
@@ -73,19 +103,19 @@ export default function ResultStage(p: Props) {
   // main preview
   useEffect(() => {
     if (!preview.current) return;
-    renderStrip(preview.current, { photos: filtered, frame, layout, text, fonts, scale: 2 });
-  }, [filtered, frame, layout, text, fonts]);
+    renderStrip(preview.current, { photos: filtered, frame, layout, text, fonts, scale: 2, color: bgColor });
+  }, [filtered, frame, layout, text, fonts, bgColor]);
 
   // little previews of every frame with the user's own photos
   const framePreviews = useMemo(() => {
     const c = makeCanvas(1, 1);
     return Object.fromEntries(
       FRAMES.map((f) => {
-        renderStrip(c, { photos: filtered, frame: f.id, layout, text, fonts, scale: layout === "grid" ? 0.3 : 0.45 });
+        renderStrip(c, { photos: filtered, frame: f.id, layout, text, fonts, scale: layout === "grid" ? 0.3 : 0.45, color: bgColor });
         return [f.id, c.toDataURL("image/jpeg", 0.82)];
       }),
     ) as Record<FrameId, string>;
-  }, [filtered, layout, text, fonts]);
+  }, [filtered, layout, text, fonts, bgColor]);
 
   useEffect(() => {
     try {
@@ -114,6 +144,7 @@ export default function ResultStage(p: Props) {
       text: { caption, date: showDate ? date : null },
       fonts,
       scale: EXPORT_SCALE,
+      color: bgColor,
     });
     return canvasToBlob(c, type, type === "image/jpeg" ? 0.94 : undefined);
   };
@@ -284,9 +315,7 @@ export default function ResultStage(p: Props) {
               {FRAMES.find((f) => f.id === frame)?.tagline}
             </span>
           </div>
-          <div className={`grid gap-2.5 ${
-              layout === "grid" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4 sm:grid-cols-7"
-            }`}
+          <div className="no-scrollbar -mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 pt-1.5"
             role="radiogroup"
             aria-label="Frame">
             {FRAMES.map((f) => {
@@ -302,7 +331,7 @@ export default function ResultStage(p: Props) {
                     sound.pop();
                     p.setFrame(f.id);
                   }}
-                  className="group flex flex-col items-center gap-1.5"
+                  className={`group flex shrink-0 snap-start flex-col items-center gap-1.5 ${layout === "grid" ? "w-24" : "w-16"}`}
                 >
                   <span
                     className={`relative block w-full overflow-hidden rounded-md border-2 transition-all ${
@@ -331,6 +360,56 @@ export default function ResultStage(p: Props) {
               );
             })}
           </div>
+          {frame === "custom" && (
+            <div className="mt-3 rounded-xl border border-cream/15 bg-night/60 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="label text-gold-soft">Strip color</span>
+                <label
+                  className="relative flex cursor-pointer items-center gap-2 rounded-full border border-cream/25 px-2.5 py-1 text-xs font-semibold text-cream/80 hover:border-cream/60"
+                  title="Pick any color"
+                >
+                  <span
+                    className="size-4 rounded-full"
+                    style={{ background: "conic-gradient(#ff5f6d, #ffc371, #7fe39a, #79c7ff, #c8a8ff, #ff5f6d)" }}
+                  />
+                  Any color
+                  <input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => p.setBgColor(e.target.value)}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Strip color">
+                {BG_COLORS.map(({ group, colors }) => (
+                  <div key={group}>
+                    <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-cream/50">{group}</span>
+                    <div className="flex flex-wrap gap-2">
+                      {colors.map(([c, name]) => (
+                        <button
+                          key={c}
+                          type="button"
+                          role="radio"
+                          aria-checked={bgColor === c}
+                          aria-label={name}
+                          title={name}
+                          onClick={() => {
+                            sound.pop();
+                            p.setBgColor(c);
+                          }}
+                          className={`size-8 rounded-full border-2 transition ${
+                            bgColor === c ? "scale-110 border-gold-soft shadow-[0_0_0_2px_#c1272d]" : "border-cream/30 hover:border-cream/70"
+                          }`}
+                          style={{ background: c }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* filters */}
@@ -341,6 +420,7 @@ export default function ResultStage(p: Props) {
             intensity={p.intensity}
             onIntensity={p.setIntensity}
             sample={photos[0]?.canvas ?? null}
+            compact
           />
         </section>
 
@@ -348,7 +428,7 @@ export default function ResultStage(p: Props) {
         {FRAME_MAP[frame].noFooter ? (
           <section className="rounded-2xl border border-cream/10 bg-night/50 p-4 text-cream/60 backdrop-blur-sm">
             <span className="label mb-1 block text-gold-soft">Caption</span>
-            &ldquo;Photos Only&rdquo; has no caption or date. Pick any other design to add one.
+            &ldquo;{FRAME_MAP[frame].name}&rdquo; has no caption or date. Pick any other design to add one.
           </section>
         ) : (
         <section className="grid gap-4 rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm sm:grid-cols-[1fr_auto] sm:items-end">

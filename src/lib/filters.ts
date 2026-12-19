@@ -41,6 +41,92 @@ const IDENTITY: Record<OpType, number> = {
 
 export const FILTERS: FilterDef[] = [
   { id: "original", name: "Original", icon: "✦", ops: [] },
+  /* ---- Clean looks: no grain, no vignette ---- */
+  {
+    id: "plainbw",
+    name: "Plain B&W",
+    icon: "◑",
+    ops: [
+      { type: "grayscale", value: 1 },
+      { type: "contrast", value: 1.08 },
+    ],
+  },
+  {
+    id: "softbw",
+    name: "Soft B&W",
+    icon: "☁️",
+    ops: [
+      { type: "grayscale", value: 1 },
+      { type: "contrast", value: 0.9 },
+      { type: "brightness", value: 1.08 },
+    ],
+  },
+  {
+    id: "matte",
+    name: "Matte",
+    icon: "▫️",
+    ops: [
+      { type: "contrast", value: 0.86 },
+      { type: "brightness", value: 1.06 },
+      { type: "saturate", value: 0.9 },
+    ],
+  },
+  {
+    id: "snowglobe",
+    name: "Snow Globe",
+    icon: "🔮",
+    ops: [
+      { type: "brightness", value: 1.12 },
+      { type: "contrast", value: 0.95 },
+      { type: "saturate", value: 1.05 },
+    ],
+    tints: [{ color: "#dcecff", alpha: 0.22, blend: "soft-light" }],
+  },
+  {
+    id: "cocoa",
+    name: "Cocoa",
+    icon: "☕",
+    ops: [
+      { type: "sepia", value: 0.22 },
+      { type: "saturate", value: 1.05 },
+      { type: "contrast", value: 1.05 },
+      { type: "brightness", value: 1.02 },
+    ],
+    tints: [{ color: "#b7743f", alpha: 0.2, blend: "soft-light" }],
+  },
+  {
+    id: "peppermint",
+    name: "Peppermint",
+    icon: "🍬",
+    ops: [
+      { type: "saturate", value: 1.2 },
+      { type: "contrast", value: 1.06 },
+      { type: "brightness", value: 1.05 },
+    ],
+    tints: [{ color: "#ff6b81", alpha: 0.14, blend: "soft-light" }],
+  },
+  {
+    id: "blush",
+    name: "Blush",
+    icon: "🌸",
+    ops: [
+      { type: "brightness", value: 1.07 },
+      { type: "contrast", value: 0.94 },
+      { type: "saturate", value: 1.05 },
+    ],
+    tints: [{ color: "#ffb3c7", alpha: 0.26, blend: "soft-light" }],
+  },
+  {
+    id: "mistletoe",
+    name: "Mistletoe",
+    icon: "🌿",
+    ops: [
+      { type: "saturate", value: 1.1 },
+      { type: "contrast", value: 1.04 },
+      { type: "hue-rotate", value: 6 },
+    ],
+    tints: [{ color: "#4f9a6b", alpha: 0.16, blend: "soft-light" }],
+  },
   {
     id: "vintage",
     name: "Vintage Film",

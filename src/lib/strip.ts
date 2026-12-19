@@ -104,6 +104,8 @@ export interface FrameEnv {
   /** device pixels per base unit (for shadowBlur, which ignores transforms) */
   scale: number;
   rng: () => number;
+  /** Background colour picked for the "Plain Color" frame. */
+  color: string;
 }
 
 export interface RenderOptions {
@@ -113,6 +115,8 @@ export interface RenderOptions {
   text: StripText;
   fonts: CanvasFonts;
   scale: number;
+  /** Background colour for the "Plain Color" frame. */
+  color?: string;
 }
 
 function drawPlaceholder(ctx: CanvasRenderingContext2D, r: Rect, i: number) {
@@ -160,6 +164,7 @@ export function renderStrip(canvas: HTMLCanvasElement, o: RenderOptions) {
     fonts: o.fonts,
     scale: o.scale,
     rng: mulberry32(2026),
+    color: o.color ?? "#f6c1cc",
   };
 
   ctx.save();

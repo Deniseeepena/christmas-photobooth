@@ -6,6 +6,9 @@ import {
   ornament, peppermint, photoCorners, pineTree, reindeerHead, rr, santaHat, santaHead, setSpacing, snowflake, snowman, sparkle,
   speckle, sprig, squiggle, star, starburst, stripedBand, triangle, wavyRect,
 } from "./draw";
+import {
+  balloon, bat, bone, bunting, cake, catFace, critter, dogFace, ghost, heartCluster, hedgehog, mushroom, pawPrint, penguin, pumpkin, yarn,
+} from "./cute";
 
 type C = CanvasRenderingContext2D;
 
@@ -792,71 +795,6 @@ const retro90s: FrameTheme = {
   },
 };
 
-/* ───────────────────────────── 9. Plain ───────────────────────────── */
-const plain: FrameTheme = {
-  id: "plain",
-  name: "Plain White",
-  tagline: "Just you, on clean white paper",
-  swatches: ["#ffffff", "#e8e4dc", "#2b1d16"],
-  background(ctx, { W, H }) {
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
-  },
-  mat() {},
-  afterPhoto(ctx, r) {
-    ctx.strokeStyle = "rgba(0,0,0,.08)";
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
-  },
-  decorate() {},
-  text(ctx, env, t) {
-    const { W, fonts } = env;
-    const L = textLayout(env, t);
-    if (L.hasCap) {
-      fitFont(ctx, t.caption, W - 80, 30, (s) => `500 ${s}px ${fonts.display}`);
-      ctx.fillStyle = "#2b1d16";
-      ctx.fillText(t.caption, W / 2, L.capY);
-    }
-    if (L.hasDate && t.date) {
-      ctx.font = `500 12px ${fonts.sans}`;
-      setSpacing(ctx, 4);
-      ctx.fillStyle = "#8a7f74";
-      ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
-      setSpacing(ctx, 0);
-    }
-  },
-};
-
-/* ───────────────────────────── 10. Plain black ───────────────────────────── */
-const plainblack: FrameTheme = {
-  id: "plainblack",
-  name: "Plain Black",
-  tagline: "The classic black booth print",
-  swatches: ["#111111", "#ffffff", "#8a8a8a"],
-  background(ctx, { W, H }) {
-    ctx.fillStyle = "#111111";
-    ctx.fillRect(0, 0, W, H);
-  },
-  mat() {},
-  decorate() {},
-  text(ctx, env, t) {
-    const { W, fonts } = env;
-    const L = textLayout(env, t);
-    if (L.hasCap) {
-      fitFont(ctx, t.caption, W - 80, 30, (s) => `500 ${s}px ${fonts.display}`);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(t.caption, W / 2, L.capY);
-    }
-    if (L.hasDate && t.date) {
-      ctx.font = `500 12px ${fonts.sans}`;
-      setSpacing(ctx, 4);
-      ctx.fillStyle = "#9a9a9a";
-      ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
-      setSpacing(ctx, 0);
-    }
-  },
-};
-
 /* ───────────────────────────── 11. Santa ───────────────────────────── */
 const santa: FrameTheme = {
   id: "santa",
@@ -1046,7 +984,720 @@ const bareblack: FrameTheme = {
   text() {},
 };
 
+/* ───────────────────────────── Plain color (pick your own) ───────────────────────────── */
+/** True when a background colour is light enough to need dark text. */
+function isLight(hex: string): boolean {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
+}
+
+const custom: FrameTheme = {
+  id: "custom",
+  name: "Plain",
+  tagline: "A plain strip in any color you like",
+  swatches: ["#f6c1cc", "#bfe3d0", "#c7d7f5"],
+  background(ctx, { W, H, color }) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, W, H);
+  },
+  mat() {},
+  decorate() {},
+  text(ctx, env, t) {
+    const { W, fonts, color } = env;
+    const light = isLight(color);
+    const L = textLayout(env, t);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 80, 30, (s) => `500 ${s}px ${fonts.display}`);
+      ctx.fillStyle = light ? "#2b1d16" : "#ffffff";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `500 12px ${fonts.sans}`;
+      setSpacing(ctx, 4);
+      ctx.fillStyle = light ? "rgba(43,29,22,.6)" : "rgba(255,255,255,.7)";
+      ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
+      setSpacing(ctx, 0);
+    }
+  },
+};
+
+/* ───────────────────────────── Real photo booth ───────────────────────────── */
+const booth: FrameTheme = {
+  id: "booth",
+  name: "Real Booth",
+  tagline: "Just like a strip from a real photo booth",
+  swatches: ["#f7f5ef", "#1a1a1a", "#d9d4c7"],
+  noFooter: true,
+  photoRadius: 1.5,
+  background(ctx, { W, H, rng }) {
+    ctx.fillStyle = "#f7f5ef";
+    ctx.fillRect(0, 0, W, H);
+    // glossy photo paper: a soft sheen and a few paper fibres
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "rgba(255,255,255,.55)");
+    g.addColorStop(0.45, "rgba(255,255,255,0)");
+    g.addColorStop(1, "rgba(200,192,175,.18)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    speckle(ctx, W, H, rng, Math.round((W * H) / 900), ["rgba(150,140,120,.10)"], 1);
+  },
+  mat() {},
+  afterPhoto(ctx, r) {
+    // a hint of the print's edge, like ink sitting on the paper
+    ctx.strokeStyle = "rgba(0,0,0,.22)";
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+    g.addColorStop(0, "rgba(255,255,255,.10)");
+    g.addColorStop(0.5, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  },
+  decorate() {},
+  text() {},
+};
+
+/* ───────────────────────────── Cozy plaid ───────────────────────────── */
+const plaid: FrameTheme = {
+  id: "plaid",
+  name: "Cozy Plaid",
+  tagline: "Flannel-pajama tartan with a big red bow",
+  swatches: ["#b3202a", "#1f4d36", "#f4e6c8"],
+  background(ctx, { W, H }) {
+    ctx.fillStyle = "#b3202a";
+    ctx.fillRect(0, 0, W, H);
+    const band = (horizontal: boolean, at: number, w: number, color: string) => {
+      ctx.fillStyle = color;
+      if (horizontal) ctx.fillRect(0, at, W, w);
+      else ctx.fillRect(at, 0, w, H);
+    };
+    for (const horiz of [true, false]) {
+      const len = horiz ? H : W;
+      for (let a = 0; a < len; a += 64) {
+        band(horiz, a, 22, "rgba(20,60,40,.55)");
+        band(horiz, a + 30, 3, "rgba(244,230,200,.35)");
+        band(horiz, a + 44, 8, "rgba(0,0,0,.18)");
+      }
+    }
+  },
+  mat(ctx, r, _i, env) {
+    shadow(ctx, env, "rgba(0,0,0,.4)", 8, 3);
+    ctx.fillStyle = "#f4e6c8";
+    const m = grow(r, 6);
+    rr(ctx, m.x, m.y, m.w, m.h, 4);
+    ctx.fill();
+  },
+  decorate(ctx, { W }) {
+    bow(ctx, W / 2, 20, 34, "#d62839");
+    holly(ctx, 28, 24, 22, 0.3);
+    holly(ctx, W - 28, 24, 22, Math.PI - 0.3);
+  },
+  text(ctx, env, t) {
+    const { W, footer, fonts } = env;
+    ctx.fillStyle = "#f4e6c8";
+    rr(ctx, 30, footer.y + 18, W - 60, footer.h - 34, 10);
+    ctx.fill();
+    const L = textLayout(env, t);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 100, 34, (s) => `700 ${s}px ${fonts.script}`);
+      ctx.fillStyle = "#8e1820";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `400 20px ${fonts.pixel}`;
+      setSpacing(ctx, 3);
+      ctx.fillStyle = "#1f4d36";
+      ctx.fillText(fmtDate(t.date, "long"), W / 2, L.dateY + 4);
+      setSpacing(ctx, 0);
+    }
+  },
+};
+
+/* ───────────────────────────── Hot cocoa ───────────────────────────── */
+const cocoa: FrameTheme = {
+  id: "cocoa",
+  name: "Hot Cocoa",
+  tagline: "Marshmallows, whipped cream & cozy vibes",
+  swatches: ["#6b3e26", "#fff6ea", "#e8a5b5"],
+  photoRadius: 8,
+  background(ctx, { W, H, rng }) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#7a472c");
+    g.addColorStop(1, "#5a321e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // marshmallows
+    for (let i = 0; i < (W * H) / 4200; i++) {
+      const x = rng() * W;
+      const y = rng() * H;
+      const s = 5 + rng() * 5;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rng() * Math.PI);
+      ctx.fillStyle = rng() < 0.25 ? "rgba(248,196,210,.8)" : "rgba(255,246,234,.85)";
+      rr(ctx, -s / 2, -s / 2, s, s, s * 0.3);
+      ctx.fill();
+      ctx.restore();
+    }
+  },
+  mat(ctx, r, _i, env) {
+    shadow(ctx, env, "rgba(30,10,0,.45)", 8, 3);
+    ctx.fillStyle = "#fff6ea";
+    const m = grow(r, 6);
+    rr(ctx, m.x, m.y, m.w, m.h, 12);
+    ctx.fill();
+  },
+  decorate(ctx, { W }) {
+    // whipped-cream drip along the top
+    ctx.fillStyle = "#fff6ea";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, 14);
+    for (let x = W; x > 0; x -= 40) {
+      ctx.quadraticCurveTo(x - 10, 30, x - 20, 16);
+      ctx.quadraticCurveTo(x - 30, 6, x - 40, 14);
+    }
+    ctx.closePath();
+    ctx.fill();
+  },
+  text(ctx, env, t) {
+    const { W, footer, fonts } = env;
+    const L = textLayout(env, t);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 90, 38, (s) => `700 ${s}px ${fonts.script}`);
+      ctx.fillStyle = "#fff6ea";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `600 12px ${fonts.sans}`;
+      setSpacing(ctx, 4);
+      ctx.fillStyle = "#f3c9a5";
+      ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
+      setSpacing(ctx, 0);
+    }
+    heart(ctx, 38, footer.y + footer.h - 30, 18, "#e8a5b5");
+    heart(ctx, W - 38, footer.y + footer.h - 30, 18, "#e8a5b5");
+  },
+};
+
+/* ───────────────────────────── Frosty friends ───────────────────────────── */
+const frosty: FrameTheme = {
+  id: "frosty",
+  name: "Frosty Friends",
+  tagline: "Snowmen buddies on a frosty blue day",
+  swatches: ["#cfe6f7", "#ffffff", "#d62839"],
+  photoRadius: 6,
+  background(ctx, { W, H, rng }) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#dff0fb");
+    g.addColorStop(1, "#b7d8f0");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < (W * H) / 6000; i++)
+      snowflake(ctx, rng() * W, rng() * H, 3 + rng() * 6, "rgba(255,255,255,.85)", undefined, rng() * Math.PI);
+  },
+  mat(ctx, r, _i, env) {
+    shadow(ctx, env, "rgba(40,90,140,.3)", 8, 2);
+    ctx.fillStyle = "#ffffff";
+    const m = grow(r, 5);
+    rr(ctx, m.x, m.y, m.w, m.h, 10);
+    ctx.fill();
+  },
+  decorate() {},
+  text(ctx, env, t) {
+    const { W, H, footer, fonts } = env;
+    // a snowbank along the bottom
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H - 26);
+    for (let x = 0; x <= W; x += 50) ctx.quadraticCurveTo(x + 25, H - 40, x + 50, H - 26);
+    ctx.lineTo(W, H);
+    ctx.fill();
+    snowman(ctx, 40, H - 14, 70);
+    snowman(ctx, W - 40, H - 14, 70);
+    const L = textLayout(env, t, 52, 90);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 150, 32, (s) => `italic 700 ${s}px ${fonts.display}`);
+      ctx.fillStyle = "#2a5d8a";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `400 19px ${fonts.pixel}`;
+      setSpacing(ctx, 3);
+      ctx.fillStyle = "#d62839";
+      ctx.fillText(fmtDate(t.date, "long"), W / 2, L.dateY);
+      setSpacing(ctx, 0);
+    }
+    void footer;
+  },
+};
+
+/* ───────────────────────────── Sugar cookie (cute pastel) ───────────────────────────── */
+const sugar: FrameTheme = {
+  id: "sugar",
+  name: "Sugar Cookie",
+  tagline: "Pastel sprinkles, hearts & gumdrops",
+  swatches: ["#fde4ec", "#bfe8d8", "#ffd27a"],
+  photoRadius: 10,
+  background(ctx, { W, H, rng }) {
+    ctx.fillStyle = "#fde4ec";
+    ctx.fillRect(0, 0, W, H);
+    const colors = ["#ff8fb1", "#7fd6b8", "#ffd27a", "#9cc7ff", "#c8a8ff"];
+    for (let i = 0; i < (W * H) / 1600; i++) {
+      ctx.save();
+      ctx.translate(rng() * W, rng() * H);
+      ctx.rotate(rng() * Math.PI);
+      ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+      rr(ctx, -4, -1.3, 8, 2.6, 1.3);
+      ctx.fill();
+      ctx.restore();
+    }
+  },
+  mat(ctx, r, _i, env) {
+    shadow(ctx, env, "rgba(200,90,130,.25)", 6, 2);
+    ctx.fillStyle = "#ffffff";
+    const m = grow(r, 6);
+    rr(ctx, m.x, m.y, m.w, m.h, 14);
+    ctx.fill();
+  },
+  decorate(ctx, env) {
+    const { W, rects } = env;
+    heart(ctx, 20, 22, 20, "#ff8fb1");
+    star(ctx, W - 20, 20, 10, "#ffd27a");
+    for (const y of rowGaps(rects)) {
+      gumdrop(ctx, 14, y, 7, "#7fd6b8");
+      heart(ctx, W - 14, y + 2, 14, "#ff8fb1");
+    }
+  },
+  text(ctx, env, t) {
+    const { W, footer, fonts } = env;
+    const L = textLayout(env, t);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 100, 38, (s) => `700 ${s}px ${fonts.script}`);
+      ctx.fillStyle = "#d94f7f";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `600 12px ${fonts.sans}`;
+      setSpacing(ctx, 4);
+      ctx.fillStyle = "#3aa184";
+      ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
+      setSpacing(ctx, 0);
+    }
+    gumdrop(ctx, 40, footer.y + footer.h - 34, 12, "#ffd27a");
+    gumdrop(ctx, W - 40, footer.y + footer.h - 34, 12, "#9cc7ff");
+    heart(ctx, 64, footer.y + footer.h - 26, 14, "#ff8fb1");
+    heart(ctx, W - 64, footer.y + footer.h - 26, 14, "#c8a8ff");
+  },
+};
+
+/* ───────────────────────────── Silent night ───────────────────────────── */
+const starry: FrameTheme = {
+  id: "starry",
+  name: "Silent Night",
+  tagline: "Midnight blue, gold stars & a crescent moon",
+  swatches: ["#13204a", "#e8c56a", "#f5f0e1"],
+  background(ctx, { W, H, rng }) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0e1838");
+    g.addColorStop(1, "#1d2f66");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < (W * H) / 1800; i++) circle(ctx, rng() * W, rng() * H, 0.5 + rng() * 0.9, `rgba(255,244,214,${0.3 + rng() * 0.6})`);
+    for (let i = 0; i < (W * H) / 26000; i++) sparkle(ctx, rng() * W, rng() * H, 3 + rng() * 4, "#e8c56a");
+  },
+  mat(ctx, r, _i, env) {
+    shadow(ctx, env, "rgba(0,0,0,.5)", 10, 3);
+    ctx.fillStyle = "#f5f0e1";
+    const m = grow(r, 4);
+    ctx.fillRect(m.x, m.y, m.w, m.h);
+    shadow(ctx, env, "transparent", 0);
+    ctx.strokeStyle = "#e8c56a";
+    ctx.lineWidth = 1;
+    const o = grow(r, 7);
+    ctx.strokeRect(o.x, o.y, o.w, o.h);
+  },
+  decorate(ctx, { W }) {
+    // crescent moon
+    circle(ctx, W - 30, 22, 11, "#f5e3a8");
+    circle(ctx, W - 25, 18, 10, "#0f1a3c");
+    star(ctx, 26, 20, 8, "#e8c56a");
+  },
+  text(ctx, env, t) {
+    const { W, footer, fonts } = env;
+    const L = textLayout(env, t);
+    if (L.hasCap) {
+      fitFont(ctx, t.caption, W - 90, 36, (s) => `italic 600 ${s}px ${fonts.display}`);
+      ctx.fillStyle = "#e8c56a";
+      ctx.fillText(t.caption, W / 2, L.capY);
+    }
+    if (L.hasDate && t.date) {
+      ctx.font = `400 20px ${fonts.pixel}`;
+      setSpacing(ctx, 4);
+      ctx.fillStyle = "#f5f0e1";
+      ctx.fillText(fmtDate(t.date, "long"), W / 2, L.dateY + 6);
+      setSpacing(ctx, 0);
+    }
+    star(ctx, 36, footer.y + footer.h - 30, 9, "#e8c56a");
+    star(ctx, W - 36, footer.y + footer.h - 30, 9, "#e8c56a");
+  },
+};
+
+/* ───────────────────────────── Themed strips (shared recipe) ───────────────────────────── */
+interface Recipe {
+  id: FrameId;
+  name: string;
+  tagline: string;
+  swatches: string[];
+  bg(ctx: C, env: FrameEnv): void;
+  matColor: string;
+  matRadius?: number;
+  photoRadius?: number;
+  cap: string;
+  date: string;
+  font: "script" | "display" | "pixel" | "sans";
+  /** Little drawings in the gaps between photos (left and right). */
+  gap?(ctx: C, x: number, y: number, side: -1 | 1, i: number): void;
+  /** Drawings around the top edge. */
+  top?(ctx: C, env: FrameEnv): void;
+  /** Drawings in the bottom corners of the footer. */
+  corners?(ctx: C, x: number, y: number, side: -1 | 1): void;
+}
+
+function themed(o: Recipe): FrameTheme {
+  return {
+    id: o.id,
+    name: o.name,
+    tagline: o.tagline,
+    swatches: o.swatches,
+    photoRadius: o.photoRadius,
+    background: (ctx, env) => o.bg(ctx, env),
+    mat(ctx, r, _i, env) {
+      shadow(ctx, env, "rgba(0,0,0,.25)", 7, 2);
+      ctx.fillStyle = o.matColor;
+      const m = grow(r, 6);
+      rr(ctx, m.x, m.y, m.w, m.h, o.matRadius ?? 6);
+      ctx.fill();
+    },
+    decorate(ctx, env) {
+      if (o.top) {
+        ctx.save();
+        o.top(ctx, env);
+        ctx.restore();
+      }
+      if (o.gap)
+        rowGaps(env.rects).forEach((y, i) => {
+          o.gap!(ctx, 14, y, -1, i);
+          o.gap!(ctx, env.W - 14, y, 1, i);
+        });
+    },
+    text(ctx, env, t) {
+      const { W, footer, fonts } = env;
+      const L = textLayout(env, t);
+      if (L.hasCap) {
+        const make =
+          o.font === "script" ? (s: number) => `700 ${s}px ${fonts.script}`
+          : o.font === "pixel" ? (s: number) => `400 ${s}px ${fonts.pixel}`
+          : o.font === "sans" ? (s: number) => `700 ${s}px ${fonts.sans}`
+          : (s: number) => `italic 700 ${s}px ${fonts.display}`;
+        fitFont(ctx, t.caption, W - 130, o.font === "script" ? 38 : 32, make);
+        ctx.fillStyle = o.cap;
+        ctx.fillText(t.caption, W / 2, L.capY);
+      }
+      if (L.hasDate && t.date) {
+        ctx.font = `600 12px ${fonts.sans}`;
+        setSpacing(ctx, 4);
+        ctx.fillStyle = o.date;
+        ctx.fillText(fmtDate(t.date, "dots"), W / 2, L.dateY);
+        setSpacing(ctx, 0);
+      }
+      if (o.corners) {
+        const y = footer.y + footer.h - 40;
+        ctx.save();
+        o.corners(ctx, 38, y, -1);
+        ctx.restore();
+        ctx.save();
+        o.corners(ctx, W - 38, y, 1);
+        ctx.restore();
+      }
+    },
+  };
+}
+
+function fillBg(ctx: C, W: number, H: number, top: string, bottom = top) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function scatter(env: FrameEnv, per: number, draw: (x: number, y: number, k: number) => void) {
+  const { W, H, rng } = env;
+  for (let i = 0; i < Math.round((W * H) / per); i++) draw(rng() * W, rng() * H, rng());
+}
+
+const penguins = themed({
+  id: "penguins",
+  name: "Penguin Party",
+  tagline: "Tiny penguins in scarves & Santa hats",
+  swatches: ["#d9ecf7", "#23283b", "#d62839"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#e6f3fb", "#c4e0f2");
+    scatter(env, 3500, (x, y, k) => snowflake(ctx, x, y, 2 + k * 4, "rgba(255,255,255,.9)"));
+  },
+  matColor: "#ffffff",
+  matRadius: 10,
+  photoRadius: 6,
+  cap: "#23283b",
+  date: "#d62839",
+  font: "display",
+  top(ctx, { W }) {
+    penguin(ctx, 26, 34, 30);
+    santaHat(ctx, 26, 14, 14);
+    penguin(ctx, W - 26, 34, 30);
+    santaHat(ctx, W - 26, 14, 14);
+  },
+  gap(ctx, x, y, side) {
+    snowflake(ctx, x, y + 2, 6, side < 0 ? "#7fb3d9" : "#d62839");
+  },
+  corners(ctx, x, y, side) {
+    penguin(ctx, x, y + 28, 44);
+    if (side > 0) santaHat(ctx, x, y - 10, 18);
+  },
+});
+
+const birthday = themed({
+  id: "birthday",
+  name: "Birthday Bash",
+  tagline: "Balloons, bunting, confetti & cake",
+  swatches: ["#fff4d6", "#ff8fb1", "#9cc7ff"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#fff7e3", "#ffe9f0");
+    const colors = ["#ff8fb1", "#9cc7ff", "#ffd27a", "#7fd6b8", "#c8a8ff"];
+    scatter(env, 1500, (x, y, k) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(k * 6);
+      ctx.fillStyle = colors[Math.floor(k * 997) % colors.length];
+      if (k < 0.5) ctx.fillRect(-3, -1.5, 6, 3);
+      else circle(ctx, 0, 0, 2, ctx.fillStyle as string);
+      ctx.restore();
+    });
+  },
+  matColor: "#ffffff",
+  matRadius: 10,
+  photoRadius: 6,
+  cap: "#e0507e",
+  date: "#5b8fd6",
+  font: "script",
+  top(ctx, { W }) {
+    bunting(ctx, 8, W - 8, 6, ["#ff8fb1", "#ffd27a", "#9cc7ff", "#7fd6b8", "#c8a8ff"], 14);
+  },
+  gap(ctx, x, y, side, i) {
+    balloon(ctx, x, y - 6, 14, ["#ff8fb1", "#9cc7ff", "#ffd27a", "#c8a8ff"][(i * 2 + (side > 0 ? 1 : 0)) % 4]);
+  },
+  corners(ctx, x, y, side) {
+    if (side < 0) cake(ctx, x, y + 34, 40);
+    else {
+      balloon(ctx, x - 10, y - 4, 20, "#ff8fb1");
+      balloon(ctx, x + 8, y - 12, 20, "#9cc7ff");
+    }
+  },
+});
+
+const halloween = themed({
+  id: "halloween",
+  name: "Spooky Cute",
+  tagline: "Pumpkins, friendly ghosts & little bats",
+  swatches: ["#2a1a3a", "#ff9a2e", "#fbf8ff"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#2e1d42", "#1b1029");
+    scatter(env, 2200, (x, y, k) => circle(ctx, x, y, 0.5 + k, `rgba(255,220,150,${0.2 + k * 0.5})`));
+    circle(ctx, env.W - 40, env.H * 0.5, 0, "transparent");
+  },
+  matColor: "#ff9a2e",
+  matRadius: 8,
+  photoRadius: 4,
+  cap: "#ffb357",
+  date: "#c8a8ff",
+  font: "display",
+  top(ctx, { W }) {
+    circle(ctx, W - 28, 22, 13, "#ffe7a3");
+    bat(ctx, 30, 20, 30, "#0e0716");
+    bat(ctx, W / 2, 14, 22, "#0e0716");
+  },
+  gap(ctx, x, y, side, i) {
+    if ((i + (side > 0 ? 1 : 0)) % 2) ghost(ctx, x, y, 18);
+    else bat(ctx, x, y, 20, "#c8a8ff");
+  },
+  corners(ctx, x, y, side) {
+    if (side < 0) pumpkin(ctx, x, y + 18, 40);
+    else ghost(ctx, x, y + 10, 40);
+  },
+});
+
+const romance = themed({
+  id: "romance",
+  name: "Sweetheart",
+  tagline: "Soft pink, love hearts & a little sparkle",
+  swatches: ["#ffd6e0", "#e0507e", "#ffffff"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#ffe3ea", "#ffc9d6");
+    scatter(env, 3000, (x, y, k) => heart(ctx, x, y, 6 + k * 10, `rgba(224,80,126,${0.12 + k * 0.2})`));
+    scatter(env, 9000, (x, y, k) => sparkle(ctx, x, y, 3 + k * 3, "rgba(255,255,255,.9)"));
+  },
+  matColor: "#ffffff",
+  matRadius: 14,
+  photoRadius: 10,
+  cap: "#c2335f",
+  date: "#e07a98",
+  font: "script",
+  top(ctx, { W }) {
+    heartCluster(ctx, 28, 26, 18, ["#e0507e", "#ff8fb1", "#ffffff"]);
+    heartCluster(ctx, W - 28, 26, 18, ["#e0507e", "#ffffff", "#ff8fb1"]);
+  },
+  gap(ctx, x, y, side) {
+    heart(ctx, x, y + 2, 14, side < 0 ? "#e0507e" : "#ffffff");
+  },
+  corners(ctx, x, y) {
+    heartCluster(ctx, x, y + 14, 26, ["#e0507e", "#ff8fb1", "#ffffff"]);
+  },
+});
+
+const cats = themed({
+  id: "cats",
+  name: "Kitty Cats",
+  tagline: "Cute kitties, paw prints & balls of yarn",
+  swatches: ["#fff0e0", "#f4a259", "#ff8fb1"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#fff3e6", "#ffe4d1");
+    scatter(env, 3200, (x, y, k) => pawPrint(ctx, x, y, 8 + k * 6, `rgba(244,162,89,${0.15 + k * 0.15})`, k * 6));
+  },
+  matColor: "#ffffff",
+  matRadius: 12,
+  photoRadius: 8,
+  cap: "#c96a2b",
+  date: "#e07a98",
+  font: "script",
+  top(ctx, { W }) {
+    catFace(ctx, 30, 26, 30, "#f4a259");
+    catFace(ctx, W - 30, 26, 30, "#8d8d99", "#ffc1cc");
+  },
+  gap(ctx, x, y, side, i) {
+    if ((i + (side > 0 ? 1 : 0)) % 2) yarn(ctx, x, y + 2, 7, "#ff8fb1");
+    else pawPrint(ctx, x, y + 2, 14, "#f4a259");
+  },
+  corners(ctx, x, y, side) {
+    catFace(ctx, x, y + 10, 44, side < 0 ? "#2b2b33" : "#f4a259");
+  },
+});
+
+const dogs = themed({
+  id: "dogs",
+  name: "Puppy Love",
+  tagline: "Happy pups, bones & paw prints",
+  swatches: ["#e8f4ff", "#d9a066", "#5b8fd6"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#eaf5ff", "#d6e9fb");
+    scatter(env, 3400, (x, y, k) =>
+      k < 0.5 ? pawPrint(ctx, x, y, 9 + k * 8, "rgba(91,143,214,.18)", k * 6) : bone(ctx, x, y, 14 + k * 4, k * 6, "rgba(255,255,255,.8)"),
+    );
+  },
+  matColor: "#ffffff",
+  matRadius: 12,
+  photoRadius: 8,
+  cap: "#3f6fb3",
+  date: "#c48545",
+  font: "display",
+  top(ctx, { W }) {
+    dogFace(ctx, 30, 26, 30);
+    dogFace(ctx, W - 30, 26, 30, "#f3e2c7", "#6b4b33");
+  },
+  gap(ctx, x, y, side) {
+    if (side < 0) bone(ctx, x, y + 2, 18, 0.6, "#ffffff");
+    else pawPrint(ctx, x, y + 2, 14, "#5b8fd6");
+  },
+  corners(ctx, x, y, side) {
+    dogFace(ctx, x, y + 10, 44, side < 0 ? "#d9a066" : "#3a3a3a", side < 0 ? "#8a5a33" : "#1d1d1d");
+  },
+});
+
+const hedgehogs = themed({
+  id: "hedgehogs",
+  name: "Hedgehog Hug",
+  tagline: "Little hedgehogs, mushrooms & autumn leaves",
+  swatches: ["#f3ead2", "#7a5236", "#e0574f"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#f7efdc", "#ece0c2");
+    scatter(env, 4200, (x, y, k) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(k * 6);
+      ctx.fillStyle = ["rgba(224,87,79,.25)", "rgba(240,160,60,.25)", "rgba(110,150,80,.25)"][Math.floor(k * 3)];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  },
+  matColor: "#fffaf0",
+  matRadius: 10,
+  photoRadius: 6,
+  cap: "#7a5236",
+  date: "#b7493f",
+  font: "script",
+  top(ctx, { W }) {
+    hedgehog(ctx, 32, 24, 34);
+    hedgehog(ctx, W - 32, 24, 34, true);
+  },
+  gap(ctx, x, y, side) {
+    if (side < 0) mushroom(ctx, x, y + 8, 18);
+    else hedgehog(ctx, x, y, 20, true);
+  },
+  corners(ctx, x, y, side) {
+    hedgehog(ctx, x + side * 2, y + 12, 50, side > 0);
+    mushroom(ctx, x - side * 26, y + 36, 18, "#f0a03c");
+  },
+});
+
+const critters = themed({
+  id: "critters",
+  name: "Pocket Pals",
+  tagline: "Original cute pocket monsters to collect",
+  swatches: ["#fff7c2", "#7fd68a", "#ff9e6b"],
+  bg(ctx, env) {
+    fillBg(ctx, env.W, env.H, "#fff8cf", "#ffeaa8");
+    scatter(env, 5000, (x, y, k) => star(ctx, x, y, 3 + k * 4, "rgba(255,190,60,.45)"));
+  },
+  matColor: "#ffffff",
+  matRadius: 14,
+  photoRadius: 8,
+  cap: "#3d6fd1",
+  date: "#e0574f",
+  font: "pixel",
+  top(ctx, { W }) {
+    critter(ctx, 30, 26, 30, "#9be09f", 0);
+    critter(ctx, W - 30, 26, 30, "#ff9e6b", 1);
+  },
+  gap(ctx, x, y, side, i) {
+    const k = ((i + (side > 0 ? 2 : 0)) % 4) as 0 | 1 | 2 | 3;
+    critter(ctx, x, y + 2, 18, ["#9be09f", "#ff9e6b", "#8fc8ff", "#f6c1e0"][k], k);
+  },
+  corners(ctx, x, y, side) {
+    critter(ctx, x, y + 14, 44, side < 0 ? "#8fc8ff" : "#f6c1e0", side < 0 ? 2 : 3);
+  },
+});
+
 export const FRAMES: FrameTheme[] = [
-  classic, santa, reindeer, vintage, candycane, snowy, gold, gingerbread, pink, retro90s, plain, plainblack, bare, bareblack,
+  classic, santa, reindeer, plaid, cocoa, frosty, sugar, penguins, starry, vintage, candycane, snowy, gold, gingerbread, pink, retro90s,
+  romance, birthday, halloween, cats, dogs, hedgehogs, critters,
+  custom, booth, bare, bareblack,
 ];
 export const FRAME_MAP = Object.fromEntries(FRAMES.map((f) => [f.id, f])) as Record<FrameId, FrameTheme>;
