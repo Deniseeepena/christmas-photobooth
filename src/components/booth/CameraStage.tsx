@@ -283,6 +283,8 @@ export default function CameraStage(p: Props) {
   };
 
   const def = FILTER_MAP[filter];
+  // preview the filter swatches on your first photo once you've taken one
+  const firstShot = photos.find(Boolean)?.canvas ?? null;
   const ready = cam.status === "ready";
 
   return (
@@ -595,6 +597,21 @@ export default function CameraStage(p: Props) {
         </p>
         {uploadError && <p className="mt-1 text-center text-sm text-berry">{uploadError}</p>}
 
+        {/* filters: always right under the camera so you can switch them while you shoot */}
+        <div className="mt-4 rounded-xl border-2 border-ink bg-night/95 p-3">
+          <FilterPicker
+            value={filter}
+            onChange={p.setFilter}
+            intensity={intensity}
+            onIntensity={p.setIntensity}
+            sample={firstShot}
+            compact
+          />
+          <p className="mt-2 text-xs leading-relaxed text-cream/55">
+            Tap a filter any time, even mid-countdown. You can still change it on your finished strip.
+          </p>
+        </div>
+
         {screenFlash && (
           <div className="pointer-events-none fixed inset-0 z-[90] bg-[#fffaf0]" aria-hidden />
         )}
@@ -609,7 +626,7 @@ export default function CameraStage(p: Props) {
         />
       </section>
 
-      {/* ── Side panel: strip slots + filters ── */}
+      {/* ── Side panel: strip slots ── */}
       <aside className="flex min-w-0 flex-col gap-5 rounded-2xl border border-cream/10 bg-night/50 p-4 backdrop-blur-sm">
         <div className="flex flex-col gap-2">
           <span className="label text-gold-soft">Photos per print</span>
@@ -687,17 +704,8 @@ export default function CameraStage(p: Props) {
           </div>
         </div>
 
-        <FilterPicker
-          value={filter}
-          onChange={p.setFilter}
-          intensity={intensity}
-          onIntensity={p.setIntensity}
-          sample={null}
-          compact
-        />
         <p className="text-xs leading-relaxed text-cream/45">
-          Pick a filter now, or change it on your finished strip later. Everything is processed right here in your
-          browser.
+          Everything is processed right here in your browser.
         </p>
       </aside>
     </div>
