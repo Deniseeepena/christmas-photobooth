@@ -315,7 +315,7 @@ export default function CameraStage(p: Props) {
 
         <div
           ref={previewRef}
-          className="relative aspect-[4/3] overflow-hidden rounded-xl border-[3px] border-ink bg-night"
+          className="relative mx-auto aspect-[4/3] w-full max-w-[calc(52svh*4/3)] overflow-hidden rounded-xl border-[3px] border-ink bg-night"
           style={{ touchAction: "pan-x pan-y" }}
         >
           {semiWide && (
